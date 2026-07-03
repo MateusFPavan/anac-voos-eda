@@ -38,3 +38,11 @@ via top 20 aeroportos)*
   também vagas internacionais.
 - **Mapeamento de região:** top 20 aeroportos por volume cobrem 97,53% dos voos
   (origem OU destino). Aeroportos fora do top 20 marcados como `"Other"`.
+- **População analítica (`touches_brazil`):** 1,23% do dataset (10.762 linhas) são
+  etapas de voo sem nenhuma ponta no Brasil (ex: Doha↔Luxemburgo, registradas pela ANAC
+  provavelmente por fazerem parte de uma rotação que toca o Brasil em outra etapa).
+  Essas linhas têm taxa de cancelamento de 36,80% (vs 3,46% no restante) — artefato de
+  registro, não sinal de negócio real. **Decisão: todas as análises da Fase 5 filtram
+  `touches_brazil == True`.** A coluna é mantida no dataset (nada é removido), só não
+  entra na população padrão de análise. Taxa de cancelamento "oficial" do projeto
+  passa de 3,87% (bruta) para **3,46%** (`touches_brazil == True`).

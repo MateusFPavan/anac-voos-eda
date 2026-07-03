@@ -47,14 +47,28 @@ oficiais + 1 residual):
   `departure_delay_min` são setados como nulo apenas nessas linhas, sem remover a linha
   do dataset.
 
-## Achado sinalizado para investigação (ainda não confirmado como insight)
+## Achado Qatar — explicado (não é mais "não confirmado")
 
-**Qatar Airways (`QTR`): 55,97% de taxa de cancelamento, 4.919 voos** — volume alto o
-suficiente para ser estatisticamente relevante, mas alto o suficiente para levantar
-suspeita de artefato de dado (ex: code-share registrado sob o código errado, ou rota
-anunciada e nunca operada). Amostra de 10 registros inspecionada; **ainda não conclusivo
-— tratar como achado a validar antes de virar insight do README, não como fato
-fechado.**
+**Qatar Airways (`QTR`): taxa de cancelamento caiu de 58,32% (I/G) / 55,98% (geral)
+para 17,09%-18,48% quando restrita a `touches_brazil == True`.** A causa raiz: dos
+voos QTR com `touches_brazil == False` (etapas tipo Doha↔Luxemburgo, Doha↔Madri, sem
+ponta no Brasil), 99,96% estavam marcados como cancelados — quase certeza de artefato
+de registro (a ANAC parece cadastrar etapas inteiras de rotações de carga
+internacionais mesmo quando não tocam o Brasil, mas sem acompanhar operacionalmente
+essas pernas específicas). **Não é exclusivo da Qatar** — é um padrão sistêmico:
+`touches_brazil == False` tem 36,80% de cancelamento no dataset inteiro, contra 3,46%
+em `touches_brazil == True`. Qatar é só o caso mais extremo desse padrão geral (maior
+concentração de linhas `touches_brazil == False`: 2.307 de 10.762, ~21% do total).
+
+**Ação:** `touches_brazil` criada como coluna permanente (nenhuma linha removida).
+Todas as análises de EDA (Fase 5 em diante) filtram `touches_brazil == True` como
+população padrão — ver decisão de escopo em `docs/scope.md`.
+
+Hipótese adicional sinalizada (não confirmada, não necessária pra resolver o achado
+principal): a concentração de cancelamento QTR em nov-dez (72,88% vs 47,46% no resto
+do ano, com volume quase dobrando) coincide com a janela da Copa do Mundo no Catar
+(20/nov–18/dez/2022) — possível voos extras programados para o evento. Mantida como
+nota de contexto, não como afirmação no README.
 
 ## Checagens de integridade — resultado
 
