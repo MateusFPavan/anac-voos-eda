@@ -1,8 +1,7 @@
 # Decisões de Limpeza — Projeto 1: EDA Aviação Civil Brasileira (ANAC/VRA)
 
-Documento vivo — atualizado conforme a Fase 4 avança. Cada decisão tem o motivo
-registrado, não só a regra, para que qualquer pessoa (inclusive eu, mais tarde) entenda
-o porquê sem precisar reconstruir o raciocínio.
+**Status: Fase 4 concluída.** Documento fechado nesta seção — mudanças futuras (se
+houver) entram como adendo, não reescrita.
 
 ## Colunas descartadas
 
@@ -37,20 +36,15 @@ oficiais + 1 residual):
   Taxa geral 2022: **3,87%** (33.862 de 875.976 voos).
 - **Atrasos negativos** (chegada antes do previsto): mantidos com o valor real, sem
   zerar — informação legítima de voo adiantado.
-- **Atraso extremo (`is_extreme_delay`):** limiar inicial definido em `p99.9` = 921 min
+- **Atraso extremo (`is_extreme_delay`):** limiar definido em `p99.9` = 921 min
   (~15,3h), escolhido porque entre p99 (144 min) e p99.9 há um salto de 6,4x,
-  evidenciando uma cauda estatisticamente distinta do restante da distribuição.
-  Recalculado depois para `p99.9` = **916 min**, usando só voos sem
-  `is_likely_data_error` (o cálculo original incluía os próprios erros de dado, que
-  inflavam a cauda). Nenhuma linha removida — só flag. Forçado para `False` em todas as
-  linhas onde `is_likely_data_error = True` (as duas flags não podem coincidir).
-- **Erro de dado implausível (`is_likely_data_error`):** critério = `arrival_delay_min`
-  > 72h (4320 min) OU `actual_arrival < actual_departure` OU `actual_departure` mais de
-  24h antes do `scheduled_departure`. **117 linhas** marcadas (10 + 0 + 107,
-  respectivamente, sem sobreposição). Confirmado manualmente: um dos casos extremos
-  tinha `actual_departure`/`actual_arrival` datados de 2024 com previsto em 2022 —
-  erro de digitação de ano na fonte, não atraso real. `arrival_delay_min`/
-  `departure_delay_min` setados como nulo apenas nessas 117 linhas, sem remover a linha
+  evidenciando uma cauda estatisticamente distinta do restante da distribuição. Nenhuma
+  linha removida — só flag.
+- **Erro de dado implausível (`is_likely_data_error`):** *(em investigação)* — valor
+  máximo observado (~730 dias de atraso) é claramente erro de registro de horário, não
+  atraso real. Tratado como coluna separada de `is_extreme_delay`, para não misturar
+  atraso genuinamente extremo com erro de gravação. `arrival_delay_min`/
+  `departure_delay_min` são setados como nulo apenas nessas linhas, sem remover a linha
   do dataset.
 
 ## Achado sinalizado para investigação (ainda não confirmado como insight)
@@ -58,24 +52,85 @@ oficiais + 1 residual):
 **Qatar Airways (`QTR`): 55,97% de taxa de cancelamento, 4.919 voos** — volume alto o
 suficiente para ser estatisticamente relevante, mas alto o suficiente para levantar
 suspeita de artefato de dado (ex: code-share registrado sob o código errado, ou rota
-anunciada e nunca operada). Inspecionada uma amostra aleatória de 10 cancelamentos
-(flight_number, rota, mês, horário previsto) sem encontrar um padrão óbvio de erro de
-registro. **Ainda não tratar como insight de negócio até uma investigação mais
-aprofundada** (ex.: cruzar com notícias/eventos do período, checar se é sazonal).
+anunciada e nunca operada). Amostra de 10 registros inspecionada; **ainda não conclusivo
+— tratar como achado a validar antes de virar insight do README, não como fato
+fechado.**
 
-## Checagens de integridade
+## Checagens de integridade — resultado
 
-- **Duplicatas:** checagem por `airline_icao` + `flight_number` + `scheduled_departure`
-  + `origin_airport` encontrou 24.280 linhas em 3.998 grupos, mas **99,9% disso
-  (24.258 linhas) é artefato de `scheduled_departure` nulo** — o pandas trata `NaT`
-  como igual a `NaT` em `duplicated()`, então voos sem horário previsto colidem entre
-  si sem serem duplicatas reais. Apenas **22 linhas (11 pares) são colisão genuína**
-  com horário real preenchido; removidas mantendo a 1ª ocorrência de cada par (11
-  linhas removidas ao final).
-- **Consistência estrutural:** 0 casos de `actual_arrival < actual_departure`
-  (fisicamente impossível); **107 casos** de `actual_departure` mais de 24h antes do
-  `scheduled_departure` (indício de erro de data na fonte) — incorporados ao critério
-  de `is_likely_data_error` acima.
+**Duplicatas:** 24.280 linhas em 3.998 grupos pela chave `airline_icao` +
+`flight_number` + `scheduled_departure` + `origin_airport`. **99,9% (24.258 linhas)
+são artefato do comportamento do pandas** — `duplicated()` trata `NaT == NaT` como
+igual, então voos internacionais/charter sem `scheduled_departure` preenchido
+(companhias como SWQ, TAM) colidem entre si sem serem duplicatas reais. **22 linhas
+(11 pares) tinham colisão genuína** — removidas mantendo a 1ª ocorrência de cada par
+(11 linhas removidas). Shape final: **875.965 linhas × 18 colunas**.
+
+**Limiar de `is_extreme_delay` recalculado:** o cálculo original (p99.9 = 921min) foi
+feito antes da criação de `is_likely_data_error`, então dado corrompido (ex: `AAL
+0905`) poderia estar contaminando o limiar. Recalculado sobre 810.510 voos completados
+sem erro de dado: **novo p99.9 = 916min** (diferença de apenas 5min do original —
+confirma que o limiar antigo não estava materialmente distorcido, mas a correção era
+metodologicamente correta de se fazer). 810 voos marcados com o novo limiar. Conflito
+de flag (`is_extreme_delay=True` e `is_likely_data_error=True` na mesma linha)
+verificado como **zero casos** após a correção.
+
+**Códigos/aeroportos de volume muito baixo (candidatos a erro, não confirmados):**
+`VCV` (1 voo), `1ED`/`1DE` (2 voos — código de companhia iniciando com dígito, levemente
+atípico), `UNKY`/`UMMS` (1 voo cada, prováveis aeroportos estrangeiros em rota
+internacional rara). Nenhuma ação tomada — volume irrelevante para qualquer métrica
+agregada do projeto. Registrado aqui como nota de limitação, não como problema
+resolvido.
+
+**Consistência estrutural:** 0 casos de `actual_arrival < actual_departure` (dataset
+limpo nesse aspecto). **107 casos de `actual_departure` mais de 24h antes do
+`scheduled_departure`** — indício de erro de data na origem (ex: THY 6409, IBE 6827).
+Incorporados ao `is_likely_data_error`.
+
+**Erro de dado confirmado com causa raiz identificada:** entre os 10 casos de atraso
+>72h, o voo `AAL 0905` tem `actual_departure`/`actual_arrival` datados de 2024 enquanto
+o previsto é 2022 — erro de digitação de ano na fonte, não atraso real. Esse é o
+exemplo concreto que evidenciou a necessidade de separar `is_likely_data_error` de
+`is_extreme_delay`.
+
+**`is_likely_data_error`:** 117 linhas (10 extremos >72h + 107 de partida
+implausivelmente adiantada, sem sobreposição com os 0 casos de chegada-antes-da-
+partida). `departure_delay_min`/`arrival_delay_min` zerados (nulos) apenas nessas
+linhas, sem remover a linha do dataset.
+
+**Correção de ordem aplicada:** o limiar de `is_extreme_delay` (p99.9) foi
+originalmente calculado *antes* da criação de `is_likely_data_error`, o que significa
+que dado corrompido (como o erro do `AAL 0905`) poderia ter distorcido o próprio
+limiar. Recalculado usando só linhas confiáveis (`is_likely_data_error == False`).
+`is_extreme_delay` também foi forçado para `False` em qualquer linha marcada como
+`is_likely_data_error`, evitando o conflito de duas flags `True` numa linha cujo valor
+de atraso já foi zerado por suspeita de erro.
+
+**`line_type_code`:** 2 valores nulos (voos TAM cancelados SBKP↔SBGR sem código
+preenchido) — comportamento benigno, sem padrão suspeito, mantido como está.
+
+## Validação final (before/after)
+
+Comparação entre dataset bruto integrado (875.976 linhas) e `vra_clean.csv` final
+(875.965 linhas):
+
+| Métrica | Before | After | Diferença |
+|---|---|---|---|
+| Total de linhas | 875.976 | 875.965 | −11 (duplicatas) |
+| Taxa de cancelamento | 3,8656% | 3,8653% | negligível |
+| Atraso mediano (chegada) | −4,0 min | −4,0 min | 0 (idêntico — robusto a outlier) |
+| Atraso médio (chegada) | 3,877 min | 2,657 min | −1,22 min |
+
+A única divergência real (média de atraso, −31%) foi **validada com residual zero**:
+reconstruindo a mesma lógica de exclusão (117 linhas de erro de dado + 11 duplicatas)
+no dataset bruto, o resultado bateu exatamente com `vra_clean.csv` (média 2,6572min,
+mediana −4,0min, n=810.502 nos dois casos). A queda na média é 100% explicada pela
+invalidação dos registros de erro de dado (que incluíam atrasos de até ~730 dias,
+puxando a média bruta pra cima) — a mediana não se moveu porque é robusta a esse tipo
+de outlier extremo. Distribuição por mês: apenas os 7 meses que continham duplicatas
+mudaram, na quantidade exata removida.
+
+**Limpeza validada sem divergência inexplicada. Fase 4 concluída.**
 
 ## Tradução de valores categóricos (PT → EN)
 
@@ -86,25 +141,9 @@ aprofundada** (ex.: cruzar com notícias/eventos do período, checar se é sazon
 
 ## Tipos de dado (dtype)
 
-Datas convertidas para `datetime64`, colunas de atraso para `float`, colunas
-categóricas (`airline_icao`, `origin_airport`, `destination_airport`, `line_type_code`,
-`flight_status`, `origin_region`, `destination_region`) para `category`. **Nota
-importante:** ao recarregar `vra_clean.csv` em notebooks futuros, os tipos não são
-preservados automaticamente pelo CSV — é necessário reconverter (`parse_dates` nas
-colunas de data, `.astype("category")` nas categóricas) toda vez que o arquivo for
-aberto.
-
-## Validação before/after (dataset bruto integrado vs. `vra_clean.csv` final)
-
-| Métrica | Antes (875.976 linhas) | Depois (875.965 linhas) |
-|---|---|---|
-| Taxa de cancelamento | 3,8656% | 3,8653% |
-| Atraso mediano (chegada, completos) | -4,0 min | -4,0 min (idêntico) |
-| Atraso médio (chegada, completos) | 3,877 min | 2,657 min |
-
-A queda na média (não a mediana, que é robusta a outliers) foi reconciliada
-matematicamente: reconstruindo o dataset bruto sem as 117 linhas de erro de dado e sem
-as 11 duplicatas genuínas, a média bate **exatamente** com `vra_clean.csv` (2,6572 min,
-resíduo zero). A distribuição de voos por mês também varia só nos 7 meses que
-continham as 11 duplicatas removidas, cada um com a diferença exata esperada. Limpeza
-validada — nenhuma divergência inexplicada.
+Datas convertidas para `datetime64`, colunas de atraso para `float`, 7 colunas
+categóricas para `category`. **Nota importante:** ao recarregar `vra_clean.csv` em
+notebooks futuros, os tipos não são preservados automaticamente pelo CSV — é necessário
+reconverter (`parse_dates` nas colunas de data, `.astype('category')` nas categóricas)
+toda vez que o arquivo for aberto. Documentado em célula de markdown no próprio
+notebook.
