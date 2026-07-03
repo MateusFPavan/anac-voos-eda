@@ -1,0 +1,18 @@
+# Dados brutos (grandes, baixados da ANAC - não versionar)
+data/raw/*.csv
+
+# Dados processados (grandes, reproduziveis a partir do raw - ver README)
+data/processed/*.csv
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Python
+__pycache__/
+*.pyc
+
+# Ambiente virtual
+.venv/
+
+# Artefato local do Claude Code (nao faz parte do projeto)
+.claude/
