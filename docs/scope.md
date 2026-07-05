@@ -22,6 +22,7 @@ via top 20 aeroportos)*
 | Usar `authorization_code` (Código DI) como eixo de análise | Baixíssima variância — 94,6% dos registros são um único valor (`0`) |
 | Investigar profundamente o código `X` de `line_type_code` | Baixo volume (0,89%), não documentado oficialmente; tratado como categoria residual |
 | Comparar atraso por horário do dia | Não avaliado nesta rodada; possível extensão na fase de aprofundamento pós-lançamento |
+| Clustering (K-means/hierárquico) para agrupar companhias por perfil operacional | Avaliado e descartado nesta versão: só 3 outliers precisavam de investigação (GTI, CKS, PAM), resolvidos com busca direta de identidade da companhia — mais rápido e interpretável que clustering pra esse volume. Registrado como próximo passo caso o dataset crescesse a ponto de ter muitas empresas suspeitas (aí clustering escalaria melhor que investigação manual uma a uma) |
 | Análise alta x baixa temporada com apenas 4 meses de dado | Descartado — 4 meses cobriam só alta temporada (nov-fev), não permitia contraste real. Resolvido expandindo para ano fechado 2022. |
 
 ## Decisões de escopo
@@ -38,6 +39,38 @@ via top 20 aeroportos)*
   também vagas internacionais.
 - **Mapeamento de região:** top 20 aeroportos por volume cobrem 97,53% dos voos
   (origem OU destino). Aeroportos fora do top 20 marcados como `"Other"`.
+- **Ranking de atraso por companhia (Pergunta 3):** os extremos do ranking (`GTI`/Atlas
+  Air, `CKS`/Kalitta Air, `PAM`/MAP Linhas Aéreas) são cargueiros ACMI/charter e
+  air-taxi regional amazônico — não erro de registro (confirmado via inspeção de
+  amostra e identificação externa das companhias), mas também não comparáveis a
+  companhias de passageiros com malha fixa. **Decisão: o README segmenta o ranking
+  principal entre companhias de passageiros regulares, com nota separada explicando por
+  que cargueiros/charter aparecem nos extremos por diferença de modelo de negócio, não
+  qualidade operacional inferior.**
+- **Disparidade regional (Pergunta 4):** Southeast tem pior atraso mediano (grandes
+  hubs, mais congestionamento). North aparece nominalmente pior em cancelamento
+  (5,17%), mas isso é majoritariamente explicado por composição de tráfego — 13,83% de
+  carga/charter na região (vs. 2,66%-4,40% nas demais), puxado pela PAM. Após remover
+  cargueiro/charter, o ranking muda: **South vira a região com pior cancelamento
+  (3,18%) entre companhias regulares** — achado novo, sem explicação investigada.
+  **Decisão: não investigar agora (fora do orçamento); registrar como candidato de
+  Próximos Passos no README, não como questão perdida.**
+- **Segmentação passageiro regular x cargueiro/charter nas Perguntas 1 e 2:** aplicado
+  o mesmo controle já usado nas Perguntas 3 e 4. Resultado: grupo cargueiro/charter
+  (4,85% do volume, 41.921 voos) tem cancelamento 12,71%-18,27% e atraso médio de
+  22,85 a 67,69 min todo mês — regime completamente diferente do grupo regular
+  (cancelamento 1,79%-4,18%, atraso médio −4,66 a +5,22 min). **Decisão: a tabela
+  "principal" do README usa só o grupo de passageiros regulares (95,15% do volume),
+  com o grupo cargueiro/charter reportado separadamente, não misturado.** Na Pergunta
+  2, o efeito é pequeno (4,04%→3,79%, só 0,66% do volume internacional é
+  GTI/CKS/PAM) — mantido por consistência metodológica, não por impacto grande.
+- **Enquadramento de "alta temporada" na Pergunta 1:** mesmo com o grupo regular
+  isolado, fevereiro continua entre os melhores meses do ano e dezembro o pior —
+  ambos dentro da alta temporada definida (dez/jan/fev/jul). **Decisão: manter a
+  faixa de alta temporada no gráfico só como referência visual de calendário, remover
+  da explicação causal no texto.** A conclusão correta é "crescimento progressivo ao
+  longo do ano, consistente com retomada pós-pandemia", não "padrão sazonal
+  cíclico".
 - **População analítica (`touches_brazil`):** 1,23% do dataset (10.762 linhas) são
   etapas de voo sem nenhuma ponta no Brasil (ex: Doha↔Luxemburgo, registradas pela ANAC
   provavelmente por fazerem parte de uma rotação que toca o Brasil em outra etapa).
