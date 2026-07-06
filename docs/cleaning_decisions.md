@@ -120,8 +120,24 @@ limiar. Recalculado usando só linhas confiáveis (`is_likely_data_error == Fals
 `is_likely_data_error`, evitando o conflito de duas flags `True` numa linha cujo valor
 de atraso já foi zerado por suspeita de erro.
 
+## Lacuna de completude confirmada (não é erro de dado, é ausência na fonte)
+
 **`line_type_code`:** 2 valores nulos (voos TAM cancelados SBKP↔SBGR sem código
 preenchido) — comportamento benigno, sem padrão suspeito, mantido como está.
+
+**19.866 voos completados (de 810.510, ~2,45%) têm `arrival_delay_min` nulo por
+motivo diferente de `is_likely_data_error`.** Investigado e confirmado: 100% dessas
+linhas têm `scheduled_arrival` ausente na fonte bruta da ANAC (`actual_arrival` está
+preenchido, o voo aconteceu, só não há horário previsto registrado pra calcular o
+atraso). Confirmado também que `is_likely_data_error` está corretamente contido dentro
+desse conjunto de nulos (94 das 19.866, <0,5%) — nenhum caso de `is_likely_data_error`
+com valor de atraso preenchido.
+
+**Implicação prática:** `.dropna()` em `arrival_delay_min` continua sendo o filtro
+correto para gráficos/estatísticas de atraso (boxplot, mediana, etc.) — não deve ser
+substituído por `is_likely_data_error == False`, porque são critérios de exclusão
+diferentes (ausência de dado vs. erro de dado confirmado) e a troca reintroduziria o
+bug do boxplot vazio. Mantido como está.
 
 ## Validação final (before/after)
 
