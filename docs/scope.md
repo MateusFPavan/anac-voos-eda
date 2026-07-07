@@ -24,6 +24,7 @@ via top 20 aeroportos)*
 | Comparar atraso por horário do dia | Não avaliado nesta rodada; possível extensão na fase de aprofundamento pós-lançamento |
 | Clustering (K-means/hierárquico) para agrupar companhias por perfil operacional | Avaliado e descartado nesta versão: só 3 outliers precisavam de investigação (GTI, CKS, PAM), resolvidos com busca direta de identidade da companhia — mais rápido e interpretável que clustering pra esse volume. Registrado como próximo passo caso o dataset crescesse a ponto de ter muitas empresas suspeitas (aí clustering escalaria melhor que investigação manual uma a uma) |
 | Análise alta x baixa temporada com apenas 4 meses de dado | Descartado — 4 meses cobriam só alta temporada (nov-fev), não permitia contraste real. Resolvido expandindo para ano fechado 2022. |
+| Quebrar cargueiro/charter por região ou doméstico/internacional | Avaliado e descartado nesta versão — só 3 companhias (GTI, CKS, PAM) dividem 41.921 voos; quebra adicional cairia em células de volume baixo, risco de ruído travestido de insight. Registrado como candidato de Próximos Passos, não descartado de vez. |
 
 ## Decisões de escopo
 
@@ -55,6 +56,13 @@ via top 20 aeroportos)*
   (3,18%) entre companhias regulares** — achado novo, sem explicação investigada.
   **Decisão: não investigar agora (fora do orçamento); registrar como candidato de
   Próximos Passos no README, não como questão perdida.**
+- **Refinamento da Pergunta 2 — duração de voo não explica a maior variabilidade
+  internacional:** controlando por `scheduled_duration_min` (curto/médio/longo),
+  internacional continua mais disperso que doméstico em toda faixa (IQR ~1,5x maior de
+  forma consistente; desvio padrão sobe de 1,94x pra 2,86x conforme a duração aumenta).
+  **Conclusão: parte da variabilidade é estrutural da operação internacional
+  (alfândega, conexão, tráfego aéreo de outro país), não só efeito de rota mais longa.**
+  Sem voos domésticos >6h no dataset — consistente com a geografia do Brasil.
 - **Segmentação passageiro regular x cargueiro/charter nas Perguntas 1 e 2:** aplicado
   o mesmo controle já usado nas Perguntas 3 e 4. Resultado: grupo cargueiro/charter
   (4,85% do volume, 41.921 voos) tem cancelamento 12,71%-18,27% e atraso médio de
