@@ -1,13 +1,13 @@
-# Brazilian Aviation Delays Rose 58% in 2022 — Driven by Capacity, Not the Calendar
+# Brazilian Aviation Delays Rose 58% in 2022: Driven by Capacity, Not the Calendar
 
 Analyzed 876,000 official flight records to test whether delay follows a
-seasonal pattern — and found the real driver instead.
+seasonal pattern, and found the real driver instead.
 
 ## Headline finding
 
-**Mean flight delay rose 58% from January to December 2022** (3.9 → 6.2
+**Mean flight delay rose 58% from January to December 2022** (from 3.9 to 6.2
 minutes), tracking a 39% year-over-year surge in national air traffic (ANAC).
-February and July — both conventional "high season" months — posted the
+February and July (both conventional "high season" months) posted the
 *lowest* delay figures of the year, ruling out the seasonal explanation most
 analyses would default to.
 
@@ -15,13 +15,13 @@ analyses would default to.
 
 Airlines and regulators typically plan capacity around calendar-based high
 season. If delay actually tracks demand growth instead, that planning
-misdiagnoses the problem — resourcing the wrong months and missing the early
+misdiagnoses the problem: resourcing the wrong months and missing the early
 warning signs that show up as soon as February.
 
 ## What I did
 
 - Sourced official 2022 flight data directly from Brazil's civil aviation
-  regulator (ANAC) — not a pre-cleaned dataset — and integrated 12 monthly
+  regulator (ANAC), not a pre-cleaned dataset, and integrated 12 monthly
   files into one analysis-ready table.
 - Built a data-cleaning pipeline that caught and corrected a real scoping
   error inflating one airline's cancellation rate by 3x, and separated
@@ -38,8 +38,8 @@ warning signs that show up as soon as February.
   the three most "delayed" carriers turned out to be cargo/charter operators
   with a fundamentally different operating model, not underperforming
   passenger airlines.
-- Found that international flight delay is 2–3x more *variable* than
-  domestic, not later on average — a distinction that changes how connection
+- Found that international flight delay is 2-3x more *variable* than
+  domestic, not later on average, a distinction that changes how connection
   buffers should be planned.
 - Explained regional cancellation disparity for one region via traffic
   composition, while flagging a second region's anomaly as a real, unresolved
