@@ -1,68 +1,56 @@
-# Data Card: VRA (Voo Regular Ativo), ANAC, ano 2022
+# Data Card: VRA (Voo Regular Ativo), ANAC, 2022
 
-## Resumo
+## Summary
 
-Dados de voos de companhias aéreas que operam no Brasil, referentes ao ano
-fechado de 2022 (jan-dez), publicados pela ANAC (Agência Nacional de Aviação
-Civil) no seu portal de dados abertos. Cada linha é uma etapa de voo (uma
-perna, não uma viagem completa), com horário previsto e real de partida e
-chegada, status (realizado/cancelado/não informado) e identificadores de
-companhia, aeródromo e tipo de linha.
+Flight data for airlines operating in Brazil, for the full closed year 2022 (Jan-Dec), published by ANAC (Brazil's National Civil Aviation Agency) on its open-data portal. Each row is one flight leg (a single segment, not a full trip), with scheduled and actual departure/arrival times, status (completed/canceled/not reported), and airline, airport, and line-type identifiers.
 
-## Fonte e licença
+## Source and license
 
-- **Fonte**: [VRA: Voo Regular Ativo](https://www.gov.br/anac/pt-br/acesso-a-informacao/dados-abertos/areas-de-atuacao/voos-e-operacoes-aereas/voo-regular-ativo-vra), portal de dados abertos da ANAC (órgão do governo federal brasileiro).
-- **Arquivos brutos**: `VRA_2022{1..12}.csv`, baixados diretamente do portal, um por mês.
-- **Licença dos dados brutos**: dado público governamental brasileiro, disponibilizado sob a Lei de Acesso à Informação (LAI, Lei 12.527/2011). A ANAC não anexa uma licença explícita tipo Creative Commons ao dataset. O uso aqui é para fins analíticos/educacionais, com atribuição à fonte.
-- **Licença deste repositório (código, notebooks, documentação)**: MIT: ver [`LICENSE`](../LICENSE) na raiz do projeto. A licença do código não se estende aos dados brutos da ANAC, que permanecem sob os termos do órgão de origem.
-- Os CSVs brutos e o CSV processado (`data/processed/vra_clean.csv`) **não são versionados** neste repositório (ver `.gitignore`), grandes demais e reproduzíveis a partir da fonte. Ver `src/utils.py::load_raw_vra_year` e os notebooks `01`/`02` para reproduzir a integração e limpeza.
+- **Source**: [VRA: Voo Regular Ativo](https://www.gov.br/anac/pt-br/acesso-a-informacao/dados-abertos/areas-de-atuacao/voos-e-operacoes-aereas/voo-regular-ativo-vra), ANAC's (Brazilian federal government agency) open-data portal.
+- **Raw files**: `VRA_2022{1..12}.csv`, downloaded directly from the portal, one per month.
+- **Raw data license**: Brazilian government public data, made available under the Access to Information Law (LAI, Law 12,527/2011). ANAC does not attach an explicit license (e.g. Creative Commons) to the dataset. Used here for analytical/educational purposes, with attribution to the source.
+- **This repository's license (code, notebooks, documentation)**: MIT — see [`LICENSE`](../LICENSE) at the project root. The code license does not extend to ANAC's raw data, which remains under the source agency's own terms.
+- The raw CSVs and the processed CSV (`data/processed/vra_clean.csv`) **are not versioned** in this repository (see `.gitignore`) — too large, and reproducible from the source. See `src/utils.py::load_raw_vra_year` and notebooks `01`/`02` to reproduce the integration and cleaning.
 
-## Composição
+## Composition
 
-- **Volume bruto integrado**: 875.976 linhas × 12 colunas (jan-dez/2022).
-- **Volume após limpeza** (`vra_clean.csv`): 875.965 linhas × 19 colunas (11 duplicatas genuínas removidas, ver `docs/cleaning_decisions.md`).
-- **População oficial de análise** (`touches_brazil == True`, padrão de `load_clean_flights()`): 865.203 linhas (98,77% do total), exclui etapas sem nenhuma ponta em aeródromo brasileiro, que são majoritariamente artefato de registro, não cancelamento real (ver seção de Limitações).
-- **Colunas principais**: `airline_icao`, `flight_number`, `authorization_code`, `line_type_code`, `origin_airport`, `destination_airport`, `scheduled_departure`, `actual_departure`, `scheduled_arrival`, `actual_arrival`, `flight_status`, `origin_region`, `destination_region`, `departure_delay_min`, `arrival_delay_min`, `is_extreme_delay`, `is_likely_data_error`, `touches_brazil`.
-- Descrição completa de cada coluna, decisões de limpeza e achados de qualidade de dado: `docs/cleaning_decisions.md`. Escopo analítico e perguntas de negócio: `docs/scope.md`.
+- **Raw integrated volume**: 875,976 rows × 12 columns (Jan-Dec/2022).
+- **Volume after cleaning** (`vra_clean.csv`): 875,965 rows × 19 columns (11 genuine duplicates removed, see `docs/cleaning_decisions.md`).
+- **Official analysis population** (`touches_brazil == True`, `load_clean_flights()` default): 865,203 rows (98.77% of the total), excludes legs with no endpoint at a Brazilian airport, which are mostly a registration artifact, not real cancellations (see Limitations).
+- **Main columns**: `airline_icao`, `flight_number`, `authorization_code`, `line_type_code`, `origin_airport`, `destination_airport`, `scheduled_departure`, `actual_departure`, `scheduled_arrival`, `actual_arrival`, `flight_status`, `origin_region`, `destination_region`, `departure_delay_min`, `arrival_delay_min`, `is_extreme_delay`, `is_likely_data_error`, `touches_brazil`.
+- Full column descriptions, cleaning decisions, and data-quality findings: `docs/cleaning_decisions.md`. Analytical scope and business questions: `docs/scope.md`.
 
-## Processo de coleta
+## Collection process
 
-Os dados são autodeclarados pelas próprias companhias aéreas à ANAC (planos de
-voo e horários realizados), não medidos independentemente por um terceiro. Isso
-tem implicações diretas na qualidade (ver Limitações).
+Data is self-reported by the airlines themselves to ANAC (flight plans and actual times), not independently measured by a third party. This has direct implications for quality (see Limitations).
 
-## Pré-processamento aplicado
+## Pre-processing applied
 
-Resumo (detalhes completos em `docs/cleaning_decisions.md`):
+Summary (full details in `docs/cleaning_decisions.md`):
 
-1. Integração dos 12 meses, descarte de `Código Justificativa` (100% nula).
-2. Renomeação de colunas para snake_case em inglês. Tradução de `flight_status` e nomes de região (PT → EN).
-3. Cálculo de `departure_delay_min`/`arrival_delay_min` (real − previsto). Nulos para voos cancelados.
-4. Enriquecimento geográfico: `origin_region`/`destination_region` via mapeamento dos top 20 aeródromos por volume (97,53% de cobertura). Demais marcados `"Other"`.
-5. Remoção de 11 linhas de duplicata genuína (chave `airline_icao` + `flight_number` + `scheduled_departure` + `origin_airport`).
-6. Flags `is_extreme_delay` (limiar estatístico p99.9) e `is_likely_data_error` (implausibilidade física: atraso > 72h, chegada antes da partida, ou partida > 24h adiantada), nenhuma linha removida por esses critérios, só marcada.
-7. Flag `touches_brazil` (permanente, nenhuma linha removida) para separar a população oficial de análise.
+1. Integration of the 12 months, dropping `Código Justificativa` (100% null).
+2. Renamed columns to English snake_case. Translated `flight_status` and region names (PT → EN).
+3. Computed `departure_delay_min`/`arrival_delay_min` (actual − scheduled). Null for canceled flights.
+4. Geographic enrichment: `origin_region`/`destination_region` via a mapping of the top 20 airports by volume (97.53% coverage). The rest are marked `"Other"`.
+5. Removed 11 genuine duplicate rows (key: `airline_icao` + `flight_number` + `scheduled_departure` + `origin_airport`).
+6. Flags `is_extreme_delay` (statistical threshold at p99.9) and `is_likely_data_error` (physical implausibility: delay > 72h, arrival before departure, or departure > 24h early) — no row removed by these criteria, only flagged.
+7. `touches_brazil` flag (permanent, no row removed) to separate the official analysis population.
 
-## Usos pretendidos
+## Intended uses
 
-- EDA e storytelling analítico sobre pontualidade e cancelamento da aviação civil brasileira em 2022 (ver notebooks `01`-`03`).
-- Comparação de desempenho entre companhias, regiões e tipos de operação (doméstico/internacional, passageiro/cargueiro).
+- EDA and analytical storytelling on the punctuality and cancellation of Brazilian civil aviation in 2022 (see notebooks `01`-`03`).
+- Performance comparison across airlines, regions, and operation types (domestic/international, passenger/cargo).
 
-**Não recomendado para**: decisões operacionais em tempo real, benchmarking oficial de desempenho de companhias sem contexto adicional (ver Limitações abaixo), ou qualquer uso que trate a taxa de cancelamento agregada sem o filtro `touches_brazil` como se fosse cancelamento operacional real.
+**Not recommended for**: real-time operational decisions, official airline-performance benchmarking without additional context (see Limitations below), or any use that treats the aggregate cancellation rate without the `touches_brazil` filter as if it were real operational cancellation.
 
-## Limitações e achados de qualidade de dado conhecidos
+## Known limitations and data-quality findings
 
-- **`touches_brazil` (artefato de registro)**: 1,23% do dataset (10.762 linhas) são etapas sem nenhuma ponta no Brasil. Entre elas, a taxa de cancelamento é 36,80% (vs. 3,46% no restante), para a Qatar Airways especificamente, 99,96% dessas etapas aparecem como canceladas. Tratado como artefato de registro da ANAC, não cancelamento real. Excluído da população padrão de análise via `load_clean_flights(in_scope_only=True)`.
-- **Segmentação passageiro regular x cargueiro/charter**: `GTI` (Atlas Air), `CKS` (Kalitta Air) e `PAM` (MAP Linhas Aéreas) são operadores ACMI/cargueiro/air-taxi regional com perfil de atraso e cancelamento estruturalmente diferente de companhias de passageiros regulares. Não devem ser comparados diretamente sem segmentação (ver `docs/scope.md`).
-- **Lacuna de completude**: `scheduled_arrival` ausente em ~4,5% das linhas mesmo para voos com status "completed": não é erro, é campo não preenchido na fonte.
-- **Achados não confirmados**: pico de cancelamento da Qatar em nov-dez/2022 coincide com a Copa do Mundo no Catar (hipótese razoável, não confirmada com fonte externa); disparidade de cancelamento em South pós-remoção de cargueiro/charter (achado novo, não investigado, ver Próximos Passos em `docs/scope.md`).
-- Dados são autodeclarados pelas companhias, sem auditoria independente da ANAC visível no próprio dataset, discrepâncias de registro (ex. o caso `AAL 0905`, com ano da data trocado) confirmam que erros de digitação/sistema existem na fonte.
+- **`touches_brazil` (registration artifact)**: 1.23% of the dataset (10,762 rows) are legs with no endpoint in Brazil. Among them, the cancellation rate is 36.80% (vs. 3.46% for the rest); for Qatar Airways specifically, 99.96% of these legs show as canceled. Treated as an ANAC registration artifact, not a real cancellation. Excluded from the standard analysis population via `load_clean_flights(in_scope_only=True)`.
+- **Regular-passenger vs. cargo/charter segmentation**: `GTI` (Atlas Air), `CKS` (Kalitta Air), and `PAM` (MAP Linhas Aéreas) are ACMI/cargo/regional air-taxi operators with a structurally different delay and cancellation profile from scheduled passenger airlines. Should not be compared directly without segmentation (see `docs/scope.md`).
+- **Completeness gap**: `scheduled_arrival` is missing at the source for 19,866 of 810,510 completed flights (~2.45%) — not an error, just a field left unfilled at the source. See `docs/cleaning_decisions.md` for the full investigation.
+- **Unconfirmed findings**: Qatar's cancellation spike in Nov-Dec/2022 coincides with the World Cup in Qatar (a reasonable hypothesis, not confirmed with an external source); the South region's cancellation disparity after removing cargo/charter (a new, uninvestigated finding, see Next Steps in `docs/scope.md`).
+- Data is self-reported by the airlines, with no independent ANAC audit visible in the dataset itself; registration discrepancies (e.g., the `AAL 0905` case, with a swapped year in the date) confirm typing/system errors exist in the source.
 
-## Manutenção
+## Maintenance
 
-Dataset estático (ano fechado 2022, sem atualização contínua planejada). Para
-estender a outros anos, `src/utils.py::load_raw_vra_year(year=...)` já suporta
-qualquer ano cujos arquivos `VRA_{year}{mes}.csv` sigam o mesmo layout,
-mas a tabela de referência de aeródromos (top 20) e as constantes de segmentação
-cargueiro/charter (`CARGO_CHARTER_AIRLINES`) foram calibradas para 2022 e devem
-ser revalidadas antes de reutilizar em outro período.
+Static dataset (closed year 2022, no continuous updates planned). To extend to other years, `src/utils.py::load_raw_vra_year(year=...)` already supports any year whose `VRA_{year}{month}.csv` files follow the same layout, but the airport reference table (top 20) and the cargo/charter segmentation constants (`CARGO_CHARTER_AIRLINES`) were calibrated for 2022 and should be revalidated before reuse in another period.

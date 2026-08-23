@@ -13,7 +13,7 @@
 ## 2. Dependencies
 
 All dependencies are pinned in `requirements.txt` at the repo root (generated via
-`pip freeze`, 97 packages total, capturing the full transitive dependency tree).
+`pip freeze`, 107 packages total, capturing the full transitive dependency tree).
 Key direct dependencies: `pandas==3.0.3`, `numpy==2.5.0`, `matplotlib==3.11.0`,
 `seaborn==0.13.2`, `jupyter==1.1.1`.
 

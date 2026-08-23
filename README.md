@@ -55,7 +55,7 @@ Full technical investigation: [`notebooks/03_eda.ipynb`](notebooks/03_eda.ipynb)
 ├── src/utils.py              # shared loading/cleaning/plotting functions
 ├── reports/figures/          # exported charts
 └── docs/                     # DATA_CARD, SETUP, technical_report, scope,
-                               # cleaning_decisions
+                               # cleaning_decisions, one_pager
 ```
 
 ## How to run

@@ -1,179 +1,90 @@
-# Decisões de Limpeza, Projeto 1: EDA Aviação Civil Brasileira (ANAC/VRA)
+# Cleaning Decisions, Project 1: Brazilian Civil Aviation EDA (ANAC/VRA)
 
-**Status: Fase 4 concluída.** Documento fechado nesta seção. Mudanças futuras (se
-houver) entram como adendo, não reescrita.
+**Status: Phase 4 complete.** This document is closed as of this section. Future changes (if any) are added as an addendum, not a rewrite.
 
-## Colunas descartadas
+## Columns dropped
 
-| Coluna | Motivo |
+| Column | Reason |
 |---|---|
-| `Código Justificativa` | 100% nula (literal `"N/A"`) em todos os 12 meses — sem uso analítico |
+| `Código Justificativa` | 100% null (literal `"N/A"`) across all 12 months — no analytical use |
 
-## Colunas tratadas como secundárias (mantidas, não usadas como eixo de análise)
+## Columns treated as secondary (kept, not used as an analysis axis)
 
-| Coluna | Motivo |
+| Column | Reason |
 |---|---|
-| `authorization_code` (antigo Código DI) | 94,6% dos registros são um único valor (`0`); baixíssima variância. Dicionário oficial não totalmente confirmado (valores observados nos dados: `0,1,2,3,4,6,7,9,D,E` não batem exatamente com nenhuma referência encontrada) |
+| `authorization_code` (formerly Código DI) | 94.6% of records are a single value (`0`); very low variance. The official dictionary isn't fully confirmed (observed values in the data: `0,1,2,3,4,6,7,9,D,E` don't exactly match any reference found) |
 
-## Correção de documentação
+## Documentation correction
 
-`line_type_code`: o dicionário inicial (baseado em IAC 1504, 8 valores) não batia com
-os dados reais nem com a documentação oficial atual da ANAC. Versão validada (4 valores
-oficiais + 1 residual):
+`line_type_code`: the initial dictionary (based on IAC 1504, 8 values) didn't match either the actual data or ANAC's current official documentation. Validated version (4 official values + 1 residual):
 
-| Valor | Significado | % nos dados |
+| Value | Meaning | % of data |
 |---|---|---|
-| `N` | Doméstica Mista | 82,54% |
-| `I` | Internacional Mista | 11,85% |
-| `C` | Doméstica Cargueira | 2,37% |
-| `G` | Internacional Cargueira | 2,34% |
-| `X` | Não documentado — categoria residual | 0,89% |
+| `N` | Domestic Mixed | 82.54% |
+| `I` | International Mixed | 11.85% |
+| `C` | Domestic Cargo | 2.37% |
+| `G` | International Cargo | 2.34% |
+| `X` | Undocumented — residual category | 0.89% |
 
-## Regras de cálculo de atraso
+## Delay calculation rules
 
-- **Voos cancelados:** `departure_delay_min`/`arrival_delay_min` = nulo (não têm
-  horário real). Taxa de cancelamento calculada separadamente, geral e por companhia.
-  Taxa geral 2022: **3,87%** (33.862 de 875.976 voos).
-- **Atrasos negativos** (chegada antes do previsto): mantidos com o valor real, sem
-  zerar: informação legítima de voo adiantado.
-- **Atraso extremo (`is_extreme_delay`):** limiar definido em `p99.9` = 921 min
-  (~15,3h), escolhido porque entre p99 (144 min) e p99.9 há um salto de 6,4x,
-  evidenciando uma cauda estatisticamente distinta do restante da distribuição. Nenhuma
-  linha removida, só flag.
-- **Erro de dado implausível (`is_likely_data_error`):** *(em investigação)*: valor
-  máximo observado (~730 dias de atraso) é claramente erro de registro de horário, não
-  atraso real. Tratado como coluna separada de `is_extreme_delay`, para não misturar
-  atraso genuinamente extremo com erro de gravação. `arrival_delay_min`/
-  `departure_delay_min` são setados como nulo apenas nessas linhas, sem remover a linha
-  do dataset.
+- **Canceled flights:** `departure_delay_min`/`arrival_delay_min` = null (no actual time). Cancellation rate calculated separately, overall and by airline. Overall 2022 rate: **3.87%** (33,862 of 875,976 flights).
+- **Negative delays** (arrival earlier than scheduled): kept at the real value, not zeroed — legitimate information about an early flight.
+- **Extreme delay (`is_extreme_delay`):** threshold set at `p99.9` = 921 min (~15.3h), chosen because between p99 (144 min) and p99.9 there's a 6.4x jump, evidencing a statistically distinct tail from the rest of the distribution. No row removed, only flagged.
+- **Implausible data error (`is_likely_data_error`):** *(under investigation)*: the observed maximum (~730 days of delay) is clearly a timestamp registration error, not a real delay. Kept as a column separate from `is_extreme_delay`, to avoid mixing genuinely extreme delay with recording error. `arrival_delay_min`/`departure_delay_min` are set to null only on these rows, without removing the row from the dataset.
 
-## Achado Qatar: explicado (não é mais "não confirmado")
+## Qatar finding: explained (no longer "unconfirmed")
 
-**Qatar Airways (`QTR`): taxa de cancelamento caiu de 58,32% (I/G) / 55,98% (geral)
-para 17,09%-18,48% quando restrita a `touches_brazil == True`.** A causa raiz: dos
-voos QTR com `touches_brazil == False` (etapas tipo Doha↔Luxemburgo, Doha↔Madri, sem
-ponta no Brasil), 99,96% estavam marcados como cancelados, quase certeza de artefato
-de registro (a ANAC parece cadastrar etapas inteiras de rotações de carga
-internacionais mesmo quando não tocam o Brasil, mas sem acompanhar operacionalmente
-essas pernas específicas). **Não é exclusivo da Qatar**, é um padrão sistêmico:
-`touches_brazil == False` tem 36,80% de cancelamento no dataset inteiro, contra 3,46%
-em `touches_brazil == True`. Qatar é só o caso mais extremo desse padrão geral (maior
-concentração de linhas `touches_brazil == False`: 2.307 de 10.762, ~21% do total).
+**Qatar Airways (`QTR`): cancellation rate dropped from 58.32% (I/G) / 55.98% (overall) to 17.09%-18.48% when restricted to `touches_brazil == True`.** Root cause: of QTR flights with `touches_brazil == False` (legs like Doha↔Luxembourg, Doha↔Madrid, with no endpoint in Brazil), 99.96% were marked as canceled — almost certainly a registration artifact (ANAC appears to register entire legs of international cargo rotations even when they don't touch Brazil, without operationally tracking those specific legs). **Not exclusive to Qatar** — it's a systemic pattern: `touches_brazil == False` has a 36.80% cancellation rate across the whole dataset, versus 3.46% for `touches_brazil == True`. Qatar is just the most extreme case of this general pattern (the highest concentration of `touches_brazil == False` rows: 2,307 of 10,762, ~21% of the total).
 
-**Ação:** `touches_brazil` criada como coluna permanente (nenhuma linha removida).
-Todas as análises de EDA (Fase 5 em diante) filtram `touches_brazil == True` como
-população padrão. Ver decisão de escopo em `docs/scope.md`.
+**Action:** `touches_brazil` created as a permanent column (no row removed). All EDA analyses (Phase 5 onward) filter on `touches_brazil == True` as the standard population. See the scope decision in `docs/scope.md`.
 
-Hipótese adicional sinalizada (não confirmada, não necessária pra resolver o achado
-principal): a concentração de cancelamento QTR em nov-dez (72,88% vs 47,46% no resto
-do ano, com volume quase dobrando) coincide com a janela da Copa do Mundo no Catar
-(20/nov-18/dez/2022), possível voos extras programados para o evento. Mantida como
-nota de contexto, não como afirmação no README.
+Additional hypothesis flagged (unconfirmed, not needed to resolve the main finding): the concentration of QTR cancellations in Nov-Dec (72.88% vs. 47.46% for the rest of the year, with volume nearly doubling) coincides with the World Cup window in Qatar (Nov 20-Dec 18, 2022), possibly extra flights scheduled for the event. Kept as a context note, not as a claim in the README.
 
-## Checagens de integridade: resultado
+## Integrity checks: result
 
-**Duplicatas:** 24.280 linhas em 3.998 grupos pela chave `airline_icao` +
-`flight_number` + `scheduled_departure` + `origin_airport`. **99,9% (24.258 linhas)
-são artefato do comportamento do pandas**: `duplicated()` trata `NaT == NaT` como
-igual, então voos internacionais/charter sem `scheduled_departure` preenchido
-(companhias como SWQ, TAM) colidem entre si sem serem duplicatas reais. **22 linhas
-(11 pares) tinham colisão genuína**, removidas mantendo a 1ª ocorrência de cada par
-(11 linhas removidas). Shape final: **875.965 linhas × 18 colunas**.
+**Duplicates:** 24,280 rows in 3,998 groups by the key `airline_icao` + `flight_number` + `scheduled_departure` + `origin_airport`. **99.9% (24,258 rows) are a pandas behavior artifact**: `duplicated()` treats `NaT == NaT` as equal, so international/charter flights without a filled `scheduled_departure` (carriers like SWQ, TAM) collide with each other without being real duplicates. **22 rows (11 pairs) had a genuine collision**, removed keeping the first occurrence of each pair (11 rows removed). Final shape: **875,965 rows × 18 columns**.
 
-**Limiar de `is_extreme_delay` recalculado:** o cálculo original (p99.9 = 921min) foi
-feito antes da criação de `is_likely_data_error`, então dado corrompido (ex: `AAL
-0905`) poderia estar contaminando o limiar. Recalculado sobre 810.510 voos completados
-sem erro de dado: **novo p99.9 = 916min** (diferença de apenas 5min do original,
-confirma que o limiar antigo não estava materialmente distorcido, mas a correção era
-metodologicamente correta de se fazer). 810 voos marcados com o novo limiar. Conflito
-de flag (`is_extreme_delay=True` e `is_likely_data_error=True` na mesma linha)
-verificado como **zero casos** após a correção.
+**`is_extreme_delay` threshold recalculated:** the original calculation (p99.9 = 921min) was done before `is_likely_data_error` was created, so corrupted data (e.g. `AAL 0905`) could have been contaminating the threshold. Recalculated over 810,510 completed flights with no data error: **new p99.9 = 916min** (only a 5min difference from the original, confirming the old threshold wasn't materially distorted, but the correction was methodologically correct to make). 810 flights flagged under the new threshold. Flag conflict (`is_extreme_delay=True` and `is_likely_data_error=True` on the same row) checked as **zero cases** after the correction.
 
-**Códigos/aeroportos de volume muito baixo (candidatos a erro, não confirmados):**
-`VCV` (1 voo), `1ED`/`1DE` (2 voos, código de companhia iniciando com dígito, levemente
-atípico), `UNKY`/`UMMS` (1 voo cada, prováveis aeroportos estrangeiros em rota
-internacional rara). Nenhuma ação tomada, volume irrelevante para qualquer métrica
-agregada do projeto. Registrado aqui como nota de limitação, não como problema
-resolvido.
+**Very-low-volume codes/airports (candidate errors, unconfirmed):** `VCV` (1 flight), `1ED`/`1DE` (2 flights, an airline code starting with a digit, mildly atypical), `UNKY`/`UMMS` (1 flight each, likely foreign airports on a rare international route). No action taken — volume is irrelevant to any of the project's aggregate metrics. Logged here as a limitation note, not as a resolved issue.
 
-**Consistência estrutural:** 0 casos de `actual_arrival < actual_departure` (dataset
-limpo nesse aspecto). **107 casos de `actual_departure` mais de 24h antes do
-`scheduled_departure`**: indício de erro de data na origem (ex: THY 6409, IBE 6827).
-Incorporados ao `is_likely_data_error`.
+**Structural consistency:** 0 cases of `actual_arrival < actual_departure` (dataset is clean on this front). **107 cases of `actual_departure` more than 24h before `scheduled_departure`**: evidence of a date error at the source (e.g. THY 6409, IBE 6827). Folded into `is_likely_data_error`.
 
-**Erro de dado confirmado com causa raiz identificada:** entre os 10 casos de atraso
->72h, o voo `AAL 0905` tem `actual_departure`/`actual_arrival` datados de 2024 enquanto
-o previsto é 2022, erro de digitação de ano na fonte, não atraso real. Esse é o
-exemplo concreto que evidenciou a necessidade de separar `is_likely_data_error` de
-`is_extreme_delay`.
+**Confirmed data error with identified root cause:** among the 10 cases of >72h delay, flight `AAL 0905` has `actual_departure`/`actual_arrival` dated 2024 while the scheduled date is 2022 — a year typo at the source, not a real delay. This is the concrete example that showed the need to separate `is_likely_data_error` from `is_extreme_delay`.
 
-**`is_likely_data_error`:** 117 linhas (10 extremos >72h + 107 de partida
-implausivelmente adiantada, sem sobreposição com os 0 casos de chegada-antes-da-
-partida). `departure_delay_min`/`arrival_delay_min` zerados (nulos) apenas nessas
-linhas, sem remover a linha do dataset.
+**`is_likely_data_error`:** 117 rows (10 extremes >72h + 107 implausibly-early departures, with no overlap with the 0 arrival-before-departure cases). `departure_delay_min`/`arrival_delay_min` are zeroed (nulled) only on these rows, without removing the row from the dataset.
 
-**Correção de ordem aplicada:** o limiar de `is_extreme_delay` (p99.9) foi
-originalmente calculado *antes* da criação de `is_likely_data_error`, o que significa
-que dado corrompido (como o erro do `AAL 0905`) poderia ter distorcido o próprio
-limiar. Recalculado usando só linhas confiáveis (`is_likely_data_error == False`).
-`is_extreme_delay` também foi forçado para `False` em qualquer linha marcada como
-`is_likely_data_error`, evitando o conflito de duas flags `True` numa linha cujo valor
-de atraso já foi zerado por suspeita de erro.
+**Ordering correction applied:** the `is_extreme_delay` threshold (p99.9) was originally calculated *before* `is_likely_data_error` was created, meaning corrupted data (like the `AAL 0905` error) could have distorted the threshold itself. Recalculated using only trustworthy rows (`is_likely_data_error == False`). `is_extreme_delay` was also forced to `False` on any row flagged `is_likely_data_error`, avoiding the conflict of two `True` flags on a row whose delay value was already zeroed out on suspicion of error.
 
-## Lacuna de completude confirmada (não é erro de dado, é ausência na fonte)
+## Confirmed completeness gap (not a data error, an absence at the source)
 
-**`line_type_code`:** 2 valores nulos (voos TAM cancelados SBKP↔SBGR sem código
-preenchido), comportamento benigno, sem padrão suspeito, mantido como está.
+**`line_type_code`:** 2 null values (canceled TAM flights SBKP↔SBGR with no code filled in), benign behavior, no suspicious pattern, kept as is.
 
-**19.866 voos completados (de 810.510, ~2,45%) têm `arrival_delay_min` nulo por
-motivo diferente de `is_likely_data_error`.** Investigado e confirmado: 100% dessas
-linhas têm `scheduled_arrival` ausente na fonte bruta da ANAC (`actual_arrival` está
-preenchido, o voo aconteceu, só não há horário previsto registrado pra calcular o
-atraso). Confirmado também que `is_likely_data_error` está corretamente contido dentro
-desse conjunto de nulos (94 das 19.866, <0,5%), nenhum caso de `is_likely_data_error`
-com valor de atraso preenchido.
+**19,866 completed flights (of 810,510, ~2.45%) have a null `arrival_delay_min` for a reason other than `is_likely_data_error`.** Investigated and confirmed: 100% of these rows have `scheduled_arrival` missing at ANAC's raw source (`actual_arrival` is filled in — the flight happened — there just isn't a scheduled time recorded to compute the delay from). Also confirmed that `is_likely_data_error` is correctly a subset of this null set (94 of the 19,866, <0.5%), with no `is_likely_data_error` case having a filled-in delay value.
 
-**Implicação prática:** `.dropna()` em `arrival_delay_min` continua sendo o filtro
-correto para gráficos/estatísticas de atraso (boxplot, mediana, etc.), não deve ser
-substituído por `is_likely_data_error == False`, porque são critérios de exclusão
-diferentes (ausência de dado vs. erro de dado confirmado) e a troca reintroduziria o
-bug do boxplot vazio. Mantido como está.
+**Practical implication:** `.dropna()` on `arrival_delay_min` remains the correct filter for delay charts/statistics (boxplot, median, etc.) — it should not be replaced with `is_likely_data_error == False`, because these are different exclusion criteria (missing data vs. confirmed data error), and swapping them would reintroduce the empty-boxplot bug. Kept as is.
 
-## Validação final (before/after)
+## Final validation (before/after)
 
-Comparação entre dataset bruto integrado (875.976 linhas) e `vra_clean.csv` final
-(875.965 linhas):
+Comparison between the raw integrated dataset (875,976 rows) and the final `vra_clean.csv` (875,965 rows):
 
-| Métrica | Before | After | Diferença |
+| Metric | Before | After | Difference |
 |---|---|---|---|
-| Total de linhas | 875.976 | 875.965 | −11 (duplicatas) |
-| Taxa de cancelamento | 3,8656% | 3,8653% | negligível |
-| Atraso mediano (chegada) | −4,0 min | −4,0 min | 0 (idêntico — robusto a outlier) |
-| Atraso médio (chegada) | 3,877 min | 2,657 min | −1,22 min |
+| Total rows | 875,976 | 875,965 | −11 (duplicates) |
+| Cancellation rate | 3.8656% | 3.8653% | negligible |
+| Median delay (arrival) | −4.0 min | −4.0 min | 0 (identical — robust to outliers) |
+| Mean delay (arrival) | 3.877 min | 2.657 min | −1.22 min |
 
-A única divergência real (média de atraso, −31%) foi **validada com residual zero**:
-reconstruindo a mesma lógica de exclusão (117 linhas de erro de dado + 11 duplicatas)
-no dataset bruto, o resultado bateu exatamente com `vra_clean.csv` (média 2,6572min,
-mediana −4,0min, n=810.502 nos dois casos). A queda na média é 100% explicada pela
-invalidação dos registros de erro de dado (que incluíam atrasos de até ~730 dias,
-puxando a média bruta pra cima). A mediana não se moveu porque é robusta a esse tipo
-de outlier extremo. Distribuição por mês: apenas os 7 meses que continham duplicatas
-mudaram, na quantidade exata removida.
+The one real divergence (mean delay, −31%) was **validated with zero residual**: reconstructing the same exclusion logic (117 data-error rows + 11 duplicates) on the raw dataset produced a result that matched `vra_clean.csv` exactly (mean 2.6572min, median −4.0min, n=810,502 in both cases). The drop in the mean is 100% explained by invalidating the data-error records (which included delays of up to ~730 days, pulling the raw mean upward). The median didn't move because it's robust to that kind of extreme outlier. Month-by-month distribution: only the 7 months that contained duplicates changed, by exactly the amount removed.
 
-**Limpeza validada sem divergência inexplicada. Fase 4 concluída.**
+**Cleaning validated with no unexplained divergence. Phase 4 complete.**
 
-## Tradução de valores categóricos (PT → EN)
+## Categorical value translation (PT → EN)
 
-- `flight_status`: `REALIZADO` → `completed`, `CANCELADO` → `cancelled`,
-  `NÃO INFORMADO` → `not_informed`
-- Região: `Sudeste` → `Southeast`, `Nordeste` → `Northeast`, `Sul` → `South`,
-  `Norte` → `North`, `Centro-Oeste` → `Midwest`, `Other` → `Other`
+- `flight_status`: `REALIZADO` → `completed`, `CANCELADO` → `cancelled`, `NÃO INFORMADO` → `not_informed`
+- Region: `Sudeste` → `Southeast`, `Nordeste` → `Northeast`, `Sul` → `South`, `Norte` → `North`, `Centro-Oeste` → `Midwest`, `Other` → `Other`
 
-## Tipos de dado (dtype)
+## Data types (dtype)
 
-Datas convertidas para `datetime64`, colunas de atraso para `float`, 7 colunas
-categóricas para `category`. **Nota importante:** ao recarregar `vra_clean.csv` em
-notebooks futuros, os tipos não são preservados automaticamente pelo CSV. É necessário
-reconverter (`parse_dates` nas colunas de data, `.astype('category')` nas categóricas)
-toda vez que o arquivo for aberto. Documentado em célula de markdown no próprio
-notebook.
+Dates converted to `datetime64`, delay columns to `float`, 7 categorical columns to `category`. **Important note:** when reloading `vra_clean.csv` in future notebooks, types are not preserved automatically by the CSV format. They must be reconverted (`parse_dates` on date columns, `.astype('category')` on categorical ones) every time the file is opened. Documented in a markdown cell in the notebook itself.
