@@ -31,7 +31,7 @@
 - **Canceled flights:** `departure_delay_min`/`arrival_delay_min` = null (no actual time). Cancellation rate calculated separately, overall and by airline. Overall 2022 rate: **3.87%** (33,862 of 875,976 flights).
 - **Negative delays** (arrival earlier than scheduled): kept at the real value, not zeroed — legitimate information about an early flight.
 - **Extreme delay (`is_extreme_delay`):** threshold set at `p99.9` = 921 min (~15.3h), chosen because between p99 (144 min) and p99.9 there's a 6.4x jump, evidencing a statistically distinct tail from the rest of the distribution. No row removed, only flagged.
-- **Implausible data error (`is_likely_data_error`):** *(under investigation)*: the observed maximum (~730 days of delay) is clearly a timestamp registration error, not a real delay. Kept as a column separate from `is_extreme_delay`, to avoid mixing genuinely extreme delay with recording error. `arrival_delay_min`/`departure_delay_min` are set to null only on these rows, without removing the row from the dataset.
+- **Implausible data error (`is_likely_data_error`):** the observed maximum (~730 days of delay) is clearly a timestamp registration error, not a real delay. Kept as a column separate from `is_extreme_delay`, to avoid mixing genuinely extreme delay with recording error. `arrival_delay_min`/`departure_delay_min` are set to null only on these rows, without removing the row from the dataset. Fully investigated below (root cause, final count, ordering correction) — not open.
 
 ## Qatar finding: explained (no longer "unconfirmed")
 
